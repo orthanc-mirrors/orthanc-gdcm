@@ -1,6 +1,6 @@
 diff -urEb GDCM-3.2.7.orig/Source/MediaStorageAndFileFormat/gdcmRLECodec.cxx GDCM-3.2.7/Source/MediaStorageAndFileFormat/gdcmRLECodec.cxx
 --- GDCM-3.2.7.orig/Source/MediaStorageAndFileFormat/gdcmRLECodec.cxx   2026-12-08 11:27:13.198994675 +0100
-+++ GDCM-3.2.7/Source/MediaStorageAndFileFormat/gdcmRLECodec.cxx        2026-12-08 11:28:26.545247588 +0100
++++ GDCM-3.2.7/Source/MediaStorageAndFileFormat/gdcmRLECodec.cxx        2026-12-08 12:06:19.661484097 +0100
 @@ -638,6 +638,10 @@
      }
    std::string::size_type check = os.str().size();
@@ -12,3 +12,12 @@ diff -urEb GDCM-3.2.7.orig/Source/MediaStorageAndFileFormat/gdcmRLECodec.cxx GDC
    memcpy(buffer, os.str().c_str(), check);
  //  pos += check;
    return check;
+@@ -811,6 +815,8 @@
+   if( !frame.Read(is) )
+      return false;
+   unsigned long numSegments = frame.Header.GetNumSegments();
++  if (numSegments == 0)
++     return false;
+ 
+   unsigned long length = Length;
+   gdcm_assert( length );
