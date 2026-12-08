@@ -88,14 +88,18 @@ if (STATIC_BUILD OR NOT USE_SYSTEM_GDCM)
 
   if ("${CMAKE_HOST_SYSTEM_NAME}" STREQUAL "Linux" OR
       "${CMAKE_HOST_SYSTEM_NAME}" STREQUAL "Darwin")
-    # Patch to disable the compilation of socket++ by gdcm, which is
+    # Patches to disable the compilation of socket++ by gdcm, which is
     # incompatible with LSB, but fortunately only required for DICOM
     # Networking. We don't do this on Windows, as the "patch.exe"
     # command-line tool will certainly be unavailable. (*)
+    set(GDCM_PATCHES "")
     if (USE_LEGACY_GDCM)
-      set(GDCM_PATCH "${CMAKE_SOURCE_DIR}/Resources/CMake/gdcm-2.8.9-no-networking.patch")
+      list(APPEND GDCM_PATCHES
+        "${CMAKE_SOURCE_DIR}/Resources/CMake/gdcm-2.8.9-no-networking.patch")
     else()
-      set(GDCM_PATCH "${CMAKE_SOURCE_DIR}/Resources/CMake/gdcm-3.2.7-no-networking.patch")
+      list(APPEND GDCM_PATCHES
+        "${CMAKE_SOURCE_DIR}/Resources/CMake/gdcm-3.2.7-no-networking.patch"
+        "${CMAKE_SOURCE_DIR}/Resources/CMake/gdcm-3.2.7-rle-buffer-overflow.patch")
     endif()
 
     find_program(PATCH_EXECUTABLE patch)
@@ -103,17 +107,34 @@ if (STATIC_BUILD OR NOT USE_SYSTEM_GDCM)
       message(FATAL_ERROR "Please install the 'patch' standard command-line tool")
     endif()
 
-    set(PATCH_COMMAND PATCH_COMMAND
-      ${PATCH_EXECUTABLE} -p1 -N -i ${GDCM_PATCH})
+    set(PATCH_COMMAND PATCH_COMMAND)
+    foreach(GDCM_PATCH ${GDCM_PATCHES})
+      list(APPEND PATCH_COMMAND
+        COMMAND ${PATCH_EXECUTABLE} -p1 -N -i ${GDCM_PATCH})
+    endforeach()
   endif()
 
   include(ExternalProject)
+
+  # "Utilities/gdcmopenjpeg/CMakeLists.txt" inside GDCM caches the
+  # deprecated "EXECUTABLE_OUTPUT_PATH" and "LIBRARY_OUTPUT_PATH"
+  # variables with an empty "${OPENJPEG_BINARY_DIR}" prefix, i.e. "/bin".
+  # On any reconfigure, GDCM's top-level CMakeLists then honors these
+  # cache entries and tries to write the static libraries to the
+  # system "/bin" directory. Explicitly setting them (command-line "-D"
+  # always wins over the cache) keeps everything inside the build tree.
+  set(GDCM_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR}/gdcm-build)
+  list(APPEND Flags
+    "-DEXECUTABLE_OUTPUT_PATH:PATH=${GDCM_BUILD_DIR}/bin"
+    "-DLIBRARY_OUTPUT_PATH:PATH=${GDCM_BUILD_DIR}/bin")
+
   externalproject_add(GDCM
     URL "${GDCM_URL}"
     URL_MD5 "${GDCM_MD5}"
     TIMEOUT 60
-    ${PATCH_COMMAND}   # Apply patch to remove networking support (*)
+    ${PATCH_COMMAND}   # Apply the patches listed in "GDCM_PATCHES" (*)
     INSTALL_DIR ${GDCM_INSTALL_DIR}
+    BINARY_DIR ${GDCM_BUILD_DIR}
 
     # A full example about "externalproject_add" with CMake generators and
     # multi-configuration projects (for Visual Studio and XCode) is available at:
