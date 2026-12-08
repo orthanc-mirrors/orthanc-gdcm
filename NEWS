@@ -3,6 +3,8 @@ Pending changes in the mainline
 
 * Upgrade to GDCM 3.2.7 for static builds.
 * Prevent buffer overflow on invalid RLE files.
+* New route /plugins/gdcm/config to return the configuration wrt
+  "RestrictTransferSyntaxes".  Mainly useful for integration tests.
 
 
 Version 1.8 (2024-08-02)

@@ -28,6 +28,9 @@
 #include <Logging.h>
 #include <MultiThreading/Semaphore.h>
 #include <Toolbox.h>
+#include <SerializationToolbox.h>
+
+#include "../Resources/Orthanc/Plugins/OrthancPluginCppWrapper.h"
 
 #include <gdcmFileExplicitFilter.h>
 #include <gdcmImageChangePhotometricInterpretation.h>
@@ -499,6 +502,30 @@ OrthancPluginErrorCode TranscoderCallback(
 #endif
 
 
+void GetPluginConfiguration(OrthancPluginRestOutput* output,
+                            const char* /*url*/,
+                            const OrthancPluginHttpRequest* request)
+{
+  OrthancPluginContext* context = OrthancPlugins::GetGlobalContext();
+
+  if (request->method != OrthancPluginHttpMethod_Get)
+  {
+    OrthancPluginSendMethodNotAllowed(context, output, "GET");
+  }
+  else
+  {
+    OrthancPlugins::OrthancConfiguration orthancFullConfiguration;
+
+    Json::Value configuration;
+
+    configuration["RestrictTransferSyntaxes"] = restrictTransferSyntaxes_;
+    Orthanc::SerializationToolbox::WriteSetOfStrings(configuration, enabledTransferSyntaxes_, "EnabledTransferSyntaxes");
+
+    std::string answer = configuration.toStyledString();
+    OrthancPluginAnswerBuffer(context, output, answer.c_str(), answer.size(), "application/json");
+  }
+}
+
 extern "C"
 {
   ORTHANC_PLUGINS_API int32_t OrthancPluginInitialize(OrthancPluginContext* context)
@@ -630,6 +657,8 @@ extern "C"
                      << ORTHANC_PLUGINS_MINIMAL_REVISION_NUMBER
                      << ": Support for DICOM transcoding is disabled (1.7.0 is required)";
 #endif
+
+        OrthancPlugins::RegisterRestCallback<GetPluginConfiguration>("/plugins/gdcm/config", true);
       }
       else
       {
