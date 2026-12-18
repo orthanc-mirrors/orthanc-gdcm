@@ -2,7 +2,8 @@ Version 1.9 (2026-12-09)
 ========================
 
 * Upgrade to GDCM 3.2.7 for static builds.
-* Fix for CVE-2026-153023: Prevent buffer overflow on invalid RLE files.
+* Fix for CVE-2026-153021 & CVE-2026-153022: Prevent buffer overflow 
+  and divide by zero on invalid RLE files.
   (reported by Abhinav Agarwal)
 * New route /plugins/gdcm/config to return the configuration wrt
   "RestrictTransferSyntaxes".  Mainly useful for integration tests.
